@@ -1,0 +1,95 @@
+import React, { useState } from "react";
+
+export default function OrderPage() {
+  const [form, setForm] = useState({
+    name: "",
+    email: "",
+    phone: "",
+    address: "",
+    product: "",
+    quantity: 1,
+    notes: "",
+  });
+  const [loading, setLoading] = useState(false);
+  const [success, setSuccess] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
+    setForm({ ...form, [e.target.name]: e.target.value });
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/orders", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(form),
+      });
+      if (res.ok) {
+        setSuccess(true);
+        setForm({
+          name: "",
+          email: "",
+          phone: "",
+          address: "",
+          product: "",
+          quantity: 1,
+          notes: "",
+        });
+      } else {
+        const data = await res.json();
+        setError(data.error || "Something went wrong. Please try again.");
+      }
+    } catch (err) {
+      setError("Something went wrong. Please try again.");
+    }
+    setLoading(false);
+  };
+
+  return (
+    <div style={{ maxWidth: 500, margin: "0 auto" }}>
+      <h2>Order Form</h2>
+      {success && <div style={{ color: "green", marginBottom: 10 }}>Order submitted! We’ll get in touch soon.</div>}
+      {error && <div style={{ color: "red", marginBottom: 10 }}>{error}</div>}
+      <form onSubmit={handleSubmit}>
+        <div>
+          <label>Name*</label>
+          <input name="name" required value={form.name} onChange={handleChange} />
+        </div>
+        <div>
+          <label>Email*</label>
+          <input name="email" required type="email" value={form.email} onChange={handleChange} />
+        </div>
+        <div>
+          <label>Phone*</label>
+          <input name="phone" required value={form.phone} onChange={handleChange} />
+        </div>
+        <div>
+          <label>Address*</label>
+          <textarea name="address" required value={form.address} onChange={handleChange} />
+        </div>
+        <div>
+          <label>Product*</label>
+          <select name="product" required value={form.product} onChange={handleChange}>
+            <option value="">Select product</option>
+            <option value="Salveo Barley Grass">Salveo Barley Grass</option>
+            <option value="Membership Package">Membership Package</option>
+            <option value="Promo Bundle">Promo Bundle</option>
+          </select>
+        </div>
+        <div>
+          <label>Quantity*</label>
+          <input name="quantity" type="number" min={1} required value={form.quantity} onChange={handleChange} />
+        </div>
+        <div>
+          <label>Notes</label>
+          <textarea name="notes" value={form.notes} onChange={handleChange} />
+        </div>
+        <button type="submit" disabled={loading}>{loading ? "Submitting..." : "Submit Order"}</button>
+      </form>
+    </div>
+  );
+}
